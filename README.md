@@ -146,3 +146,24 @@ data/                   私有状态：token、mapping、catalog（已 gitignore
 ## License
 
 MIT，见 [LICENSE](LICENSE)。
+
+## 常见问题
+
+### strm 多久更新同步一次？
+
+不定时，事件触发。推送离线下载后调用 `POST /notify-download`，
+默认延迟 1800 秒等下载完成、多批合并，然后 batch chain 一次处理本批：
+分类建夹 → 海报 / folder → 字幕 → 生成 strm 落回云盘 → 刷新 Emby。
+没新片就不跑。每日定时默认关（`CHAIN_DAILY_ENABLED=0`），
+需要兜底可打开，或手动 `POST /chain?mode=batch&count=N`。
+
+### strm 失效了怎么办？
+
+strm 本身不会过期：里面存的是播放代理地址 + 番号，不是 115 直链，
+播放时服务用播放器 UA 现取直链并 302，所以没有直链过期问题。
+播不了通常是这几种，分别处理，不用全量重做：
+
+- 容器没跑 / 反代不通：重启容器，查 `GET /health`
+- 115 授权过期：刷新 token（多处共用同一份会互相踢，见上）
+- 文件被移动或删除：重新跑一次 sync 重新生成对应 strm
+- 代理域名变了：改 `PROXY_BASE` 后重新 sync 生成 strm
