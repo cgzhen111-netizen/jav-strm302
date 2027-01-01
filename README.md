@@ -44,6 +44,12 @@
   需要可打开做兜底。
 - **海报三件套**：`poster.jpg`（Emby）、`folder.jpg`（Kodi 未刮削文件浏览只认它）、
   `fanart.jpg`（背景），跟 `.strm` 同目录。
+- **LTX 海报优先**：配置 `LTX_BASE_URL` 后，海报步先取详情页
+  `{LTX_BASE_URL}/movie/<番号>` 的 `cover` 图（番号后缀归一化、校验番号一致），
+  整图做 `fanart.jpg`、裁右侧竖版做 `poster.jpg`/`folder.jpg`；
+  取不到再已有图裁剪、最后 ffmpeg 截帧兜底。并发 1、间隔 `LTX_INTERVAL`
+  秒（默认 2），403/429 立停不重试，attempted 记录防重复请求。
+  全量替换已有海报：`poster_auto.py --ltx-replace`。
 - **低频防风控**：115 API 列表 1 次/1.2 秒、取直链 1 次/3.5 秒、上传并发 1 间隔 1.2 秒；
   遇到 403 / 770004 立即停、不重试。不要调低间隔去冲量。
 - **直链绑 UA**：115 直链强绑定请求时的 User-Agent，所以播放代理必须用
@@ -117,7 +123,7 @@ app.py                  主服务（sync / upload / chain / play 代理 / notify
 chain/
   classify_jav.py       按番号首字母分类
   tidy_jav.py           散文件建番号夹、整理命名、清垃圾文件（默认只扫近几日）
-  poster_auto.py        缺海报补图（已有图裁剪 / ffmpeg 截帧）+ folder.jpg
+  poster_auto.py        LTX cover 优先补图（失败已有图/截帧兜底）+ poster/folder/fanart
   export_jav_catalog.py 导出 catalog.csv
   bin/                  docker / ffmpeg shim（可选，调宿主机容器）
 scripts/
