@@ -1,0 +1,42 @@
+services:
+  jav-strm302:
+    build: .
+    image: jav-strm302:local
+    container_name: jav-strm302
+    restart: unless-stopped
+    command: ["python3", "/app/app.py"]
+    env_file:
+      - .env
+    environment:
+      APP_DIR: /app/data
+      CATALOG_DIR: /app/data
+      CHAIN_LOG_DIR: /app/data
+      CHAIN_DIR: /app/chain
+      STRM_ROOT: /strm
+      JAV_ROOT: /jav
+      CD2_ROOT: /cd2
+      CATALOG: /app/data/catalog.csv
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "${PORT:-8901}:8901"
+    volumes:
+      # App code + private state (tokens/mapping/catalog live here; never commit data/)
+      - ./app.py:/app/app.py:ro
+      - ./chain:/app/chain:ro
+      - ./data:/app/data
+      # Point these at your own mounts. /jav = library root (read-only),
+      # /cd2 = cloud-drive mount root (read-write for JavStrm upload),
+      # /strm = local strm mirror/output.
+      - ${JAV_HOST_DIR:-./sample/jav}:/jav:ro
+      - ${CD2_HOST_DIR:-./sample/cd2}:/cd2
+      - ${STRM_HOST_DIR:-./sample/strm}:/strm
+      # Optional, only needed for docker/ffmpeg shims in chain/bin.
+      # Removing it disables external scraper/ffmpeg-container steps.
+      # - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 512m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
